@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>미국주식 양도세 계산기 계산기</title>
+    <style>
+        body {
+            font-family: 'Malgun Gothic', sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            padding: 30px 10px;
+        }
+        .calculator-card {
+            background-color: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 600px;
+        }
+        h2 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 20px;
+        }
+        .desc {
+            text-align: center;
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 20px;
+        }
+        .row-header {
+            display: flex;
+            gap: 10px;
+            font-weight: bold;
+            font-size: 14px;
+            color: #555;
+            margin-bottom: 10px;
+            padding-right: 35px; /* X버튼 공간 확보 */
+        }
+        .row-header div { flex: 1; text-align: center; }
+        
+        .stock-row {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+        .stock-row input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 14px;
+            text-align: right;
+            width: 0;
+        }
+        .stock-row input.name-input { text-align: left; }
+        
+        .delete-btn {
+            width: 30px;
+            height: 30px;
+            background-color: #ff4757;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .delete-btn:hover { background-color: #ff6b81; }
+
+        .add-btn {
+            width: 100%;
+            padding: 10px;
+            background-color: #eccc68;
+            color: #2f3542;
+            border: none;
+            border-radius: 5px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+        .add-btn:hover { background-color: #ffa502; }
+
+        .calc-btn {
+            width: 100%;
+            padding: 15px;
+            background-color: #2ed573;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .calc-btn:hover { background-color: #26de81; }
+
+        .save-btn {
+            width: 100%;
+            padding: 15px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 15px;
+            display: none; /* 계산 전에는 숨김 */
+        }
+        .save-btn:hover { background-color: #2980b9; }
+
+        .result-box {
+            margin-top: 25px;
+            padding: 20px;
+            background-color: #f1f2f6;
+            border-radius: 10px;
+            display: none;
+        }
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 15px;
+            color: #2f3542;
+        }
+        .total-sell-row {
+            border-bottom: 2px solid #dcdde1;
+            padding-bottom: 15px;
+            margin-bottom: 15px;
+            font-size: 17px;
+        }
+        .profit-text { color: #ff4757; font-weight: bold; }
+        .loss-text { color: #1e90ff; font-weight: bold; }
+        
+        .final-tax {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 2px dashed #a4b0be;
+            font-size: 20px;
+            font-weight: bold;
+            color: #ff4757;
+            display: flex;
+            justify-content: space-between;
+        }
+        .notice { font-size: 12px; color: #747d8c; margin-top: 15px; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div class="calculator-card">
+    <h2>⚖️ 미국주식 양도세 계산기</h2>
+    <p class="desc">각 종목의 매도 계획을 입력해 보세요. (원화 기준 입력 추천)</p>
+    
+    <div class="row-header">
+        <div>종목명</div>
+        <div>매수단가(KRW)</div>
+        <div>매도단가(KRW)</div>
+        <div>수량(주)</div>
+    </div>
+
+    <div id="stock-container">
+        <!-- 기본 입력 줄 -->
+        <div class="stock-row">
+            <input type="text" class="name-input" placeholder="예: AAPL">
+            <input type="number" class="buy-input" placeholder="0">
+            <input type="number" class="sell-input" placeholder="0">
+            <input type="number" class="qty-input" placeholder="0">
+            <button class="delete-btn" onclick="this.parentElement.remove()" title="삭제">X</button>
+        </div>
+        <div class="stock-row">
+            <input type="text" class="name-input" placeholder="예: TSLA">
+            <input type="number" class="buy-input" placeholder="0">
+            <input type="number" class="sell-input" placeholder="0">
+            <input type="number" class="qty-input" placeholder="0">
+            <button class="delete-btn" onclick="this.parentElement.remove()" title="삭제">X</button>
+        </div>
+    </div>
+
+    <button class="add-btn" onclick="addRow()">+ 매도할 종목 추가하기</button>
+    <button class="calc-btn" onclick="calculateTax()">결과 확인 (세금 계산)</button>
+
+    <div id="resultBox" class="result-box">
+        <div class="result-row total-sell-row" style="font-weight: bold; color: #2c3e50;">
+            <span>💰 총 매도금액 (확보 현금):</span>
+            <span id="resTotalSell">0원</span>
+        </div>
+
+        <div class="result-row">
+            <span>합산 수익금 (익절):</span>
+            <span id="resProfit" class="profit-text">0원</span>
+        </div>
+        <div class="result-row">
+            <span>합산 손실금 (손절):</span>
+            <span id="resLoss" class="loss-text">0원</span>
+        </div>
+        <div class="result-row" style="font-weight: bold;">
+            <span>최종 순이익:</span>
+            <span id="resNetProfit">0원</span>
+        </div>
+        <div class="result-row">
+            <span>기본 공제액:</span>
+            <span>- 2,500,000원</span>
+        </div>
+        <div class="result-row">
+            <span>세금 매길 금액 (과세표준):</span>
+            <span id="resTaxable">0원</span>
+        </div>
+        <div class="final-tax">
+            <span>🚨 예상 양도소득세 (22%):</span>
+            <span id="resTax">0원</span>
+        </div>
+    </div>
+    
+    <!-- 텍스트 저장 버튼 (계산 후에만 나타남) -->
+    <button id="saveBtn" class="save-btn" onclick="saveAsText()">💾 결과 텍스트로 저장하기</button>
+    
+    <p class="notice">
+        * 달러가 아닌 <b>'원화'</b>로 환산된 금액을 입력하시면 정확합니다.<br>
+    </p>
+</div>
+
+<script>
+    // 1. 종목 입력 줄 추가 기능
+    function addRow() {
+        const container = document.getElementById('stock-container');
+        const rowHTML = `
+            <div class="stock-row">
+                <input type="text" class="name-input" placeholder="종목명">
+                <input type="number" class="buy-input" placeholder="0">
+                <input type="number" class="sell-input" placeholder="0">
+                <input type="number" class="qty-input" placeholder="0">
+                <button class="delete-btn" onclick="this.parentElement.remove()" title="삭제">X</button>
+            </div>
+        `;
+        container.insertAdjacentHTML('beforeend', rowHTML);
+    }
+
+    // 2. 세금 계산 로직
+    function calculateTax() {
+        let totalSellAmount = 0; 
+        let totalProfit = 0; 
+        let totalLoss = 0;   
+        
+        const rows = document.querySelectorAll('.stock-row');
+        
+        rows.forEach(row => {
+            const buyPrice = Number(row.querySelector('.buy-input').value) || 0;
+            const sellPrice = Number(row.querySelector('.sell-input').value) || 0;
+            const qty = Number(row.querySelector('.qty-input').value) || 0;
+            
+            totalSellAmount += (sellPrice * qty);
+
+            const difference = (sellPrice - buyPrice) * qty;
+            
+            if (difference > 0) {
+                totalProfit += difference;
+            } else if (difference < 0) {
+                totalLoss += Math.abs(difference); 
+            }
+        });
+
+        const netProfit = totalProfit - totalLoss;
+        const deduction = 2500000;
+        let taxableAmount = netProfit - deduction;
+        
+        if (taxableAmount < 0) { taxableAmount = 0; }
+
+        const tax = taxableAmount * 0.22;
+
+        document.getElementById('resTotalSell').innerText = totalSellAmount.toLocaleString() + "원";
+        document.getElementById('resProfit').innerText = "+" + totalProfit.toLocaleString() + "원";
+        document.getElementById('resLoss').innerText = "-" + totalLoss.toLocaleString() + "원";
+        document.getElementById('resNetProfit').innerText = netProfit.toLocaleString() + "원";
+        document.getElementById('resTaxable').innerText = taxableAmount.toLocaleString() + "원";
+        document.getElementById('resTax').innerText = Math.floor(tax).toLocaleString() + "원";
+        
+        // 결과창 및 저장 버튼 보여주기
+        document.getElementById('resultBox').style.display = "block";
+        document.getElementById('saveBtn').style.display = "block";
+    }
+
+    // 3. 텍스트 파일로 저장하는 로직 (새로 추가됨)
+    function saveAsText() {
+        // 날짜 생성 (파일명 및 내용에 들어갈 용도)
+        const now = new Date();
+        const dateStr = now.getFullYear() + "년 " + (now.getMonth() + 1) + "월 " + now.getDate() + "일 " + now.getHours() + "시 " + now.getMinutes() + "분";
+
+        // 텍스트 내용 작성 시작
+        let textContent = "=========================================\n";
+        textContent += "      미국주식 양도세 계산 결과      \n";
+        textContent += "      (" + dateStr + ")      \n";
+        textContent += "=========================================\n\n";
+
+        textContent += "[ 📋 매도 상세 내역 ]\n";
+        
+        const rows = document.querySelectorAll('.stock-row');
+        let index = 1;
+        rows.forEach(row => {
+            const name = row.querySelector('.name-input').value || "종목명미상";
+            const buy = row.querySelector('.buy-input').value || 0;
+            const sell = row.querySelector('.sell-input').value || 0;
+            const qty = row.querySelector('.qty-input').value || 0;
+            
+            // 입력값이 하나라도 있는 줄만 저장
+            if(buy != 0 || sell != 0 || qty != 0 || name != "종목명미상") {
+                textContent += `${index}. ${name}\n`;
+                textContent += `   - 매수단가: ${Number(buy).toLocaleString()}원\n`;
+                textContent += `   - 매도단가: ${Number(sell).toLocaleString()}원\n`;
+                textContent += `   - 매도수량: ${Number(qty).toLocaleString()}주\n`;
+                textContent += `-----------------------------------------\n`;
+                index++;
+            }
+        });
+
+        textContent += "\n[ 📊 계산 결과 요약 ]\n";
+        textContent += "- 총 매도금액(확보현금): " + document.getElementById('resTotalSell').innerText + "\n";
+        textContent += "- 합산 수익금(익절):   " + document.getElementById('resProfit').innerText + "\n";
+        textContent += "- 합산 손실금(손절):   " + document.getElementById('resLoss').innerText + "\n";
+        textContent += "- 최종 순이익:         " + document.getElementById('resNetProfit').innerText + "\n";
+        textContent += "- 과세표준(세금기준):  " + document.getElementById('resTaxable').innerText + "\n";
+        textContent += "=========================================\n";
+        textContent += "★ 예상 양도소득세(22%): " + document.getElementById('resTax').innerText + "\n";
+        textContent += "=========================================\n";
+
+        // 텍스트를 파일로 변환하여 다운로드 실행
+        const blob = new Blob([textContent], { type: "text/plain;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        
+        // 다운로드 될 파일 이름 지정 (예: 리밸런싱기록_20241024.txt)
+        const fileNameDate = now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0');
+        link.download = "미국주식 양도세 계산 기록_" + fileNameDate + ".txt";
+        
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+</script>
+
+</body>
+</html>
